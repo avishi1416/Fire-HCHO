@@ -11,6 +11,8 @@ ISRO Bharatiya Antariksh Hackathon 2026, Problem Statement 3.
 5. **HCHO is higher where there are more fires, and where more fires lie upwind,** after controlling for temperature. The links are weak to moderate.
 6. **The project's new idea is not supported.** HCHO over Punjab and Haryana does not follow the previous afternoon's GK2A fires better than same-day MODIS or VIIRS fires. It follows them less well.
 
+7. **Honest testing matters here.** With days split at random, XGBoost's AQI R² is 0.60. On regions it never saw, it is 0.24.
+
 ## Data and method
 
 Everything uses one 0.25° grid (about 25 km), extracted from Google Earth Engine. Each value is the mean of valid native pixels, after each product's recommended quality filter.
@@ -50,6 +52,19 @@ XGBoost for each pollutant:
 | O₃ (µg/m³) | 0.43 | 14.2 | 20.6 | 15.5 |
 
 All scores are in `outputs/scores.csv`.
+
+### Why the test uses unseen regions
+
+A random split puts days from the same station in both training and testing, so the score looks better than it would be in a place with no monitor. The same XGBoost model, on the same station-days:
+
+| Split | AQI R² | AQI R | AQI MAE | PM2.5 R² |
+|---|---|---|---|---|
+| Random days | 0.60 | 0.80 | 30.4 | 0.65 |
+| Unseen 2° regions (used in this report) | 0.24 | 0.59 | 40.0 | 0.27 |
+
+R² here is 1 minus squared error over variance, so it also counts the low bias. It is therefore lower than R squared (0.34). Source: `outputs/split_check.csv`.
+
+This matters because most of India is far from a monitor: 86% of the 25 km squares are more than 25 km from any of the 467 stations used, 61% more than 50 km, and 25% more than 100 km.
 
 - **Why XGBoost makes the maps.** The plan keeps XGBoost unless another model has a clearly lower AQI error. The GRU's is lower by 0.05 points, which is not clear. The brief suggests a deep learning model (CNN-LSTM). Here the deep learning model, a GRU with attention, does as well as XGBoost but not clearly better.
 - **All three models predict too low,** by 24 to 25 AQI points on average. Training on log values favours typical days over extreme ones.
@@ -121,7 +136,7 @@ Spearman correlation of monthly HCHO with VIIRS fires, controlling for temperatu
 
 MODIS gives similar values (`outputs/fire_correlation.csv`).
 
-**A warning from the time series.** In the Indo-Gangetic Plain, November VIIRS fires fell from 1.05 per cell per day in 2021 to 0.05 in 2025, and MODIS fires from 1.28 to 0.34. HCHO did not fall: it was 233 µmol/m² in 2021 and 243 in 2025 (`outputs/region_series.csv`). Either the satellites now miss many fires, or much of the HCHO has other sources. These data cannot separate the two.
+**A warning from the time series.** In the Indo-Gangetic Plain, November VIIRS fires fell from 1.05 per cell per day in 2021 to 0.05 in 2025, and MODIS fires from 1.28 to 0.34. HCHO did not fall: it was 233 µmol/m² in 2021 and 243 in 2025 (`outputs/region_series.csv`). Punjab alone shows the same over whole seasons (October–November mean, 2021 to 2025): VIIRS fires fell 97%, MODIS fires 79%, and HCHO rose 1%. Either the satellites now miss many fires, or much of the HCHO has other sources. These data cannot separate the two. The GK2A check below did not settle it.
 
 ### Transport by wind
 
@@ -162,6 +177,19 @@ Rank correlation with the HCHO left after removing temperature and each cell's u
 
 Sources: `outputs/late_fire_check.csv`, `outputs/late_fire_placebo.csv`.
 
+## 2026 maps, monthly updates and the live view
+
+These were added after the plan, at the project owner's request.
+
+**2026.** January to October 2026 are mapped with the models trained on 2025 (`src/update.py`). There are no CPCB readings for 2026 in this project, so **these maps have not been checked against measurements.** They look plausible: each month's AQI pattern correlates with the same month of 2025 at 0.79 to 0.94, and the national mean differs by at most 14 points (October). HCHO is lower than in 2025 in seven of the ten months, by up to 16% (January). The cause was not examined, and it could be a change in the satellite product.
+
+**Later months and years.** The computer checks once a day. A month is mapped when every source covers it, or after 120 days without the late source, with a note on the screen. In December 2026 VIIRS fires were the slowest source, about eight weeks behind.
+
+**Live view.**
+
+- **AQI** is the last 24 hours from the CAMS global model (about 45 km), read at whole degrees through Open-Meteo and turned into India's AQI in the page. It is not this project's model and not a station reading, and it was not checked against CPCB stations.
+- **HCHO** is the mean of the latest ten whole days of Sentinel-5P, the same product as the monthly maps. It cannot be truly live: the satellite passes once a day, cloud hides many places, and the data arrives about three days later. The faster near-real-time product was only one or two days ahead on Earth Engine, so it was not used.
+
 ## Limits
 
 - Accuracy is lower far from monitors. Only scores from unseen regions are reported.
@@ -185,7 +213,7 @@ The remaining small decisions are in `PROGRESS.md`.
 
 ## Credits
 
-CPCB, through the [AERO-INDIA repository](https://github.com/garlapatiharshita-jpg/AERO-INDIA), which has no licence, so its owner must be asked before publishing. Copernicus Sentinel-5P and ERA5. NASA MODIS and VIIRS. FAO GAUL. Jethva, [GK2A fire data](https://doi.org/10.5281/zenodo.20084790) (CC BY 4.0).
+CPCB, through the [AERO-INDIA repository](https://github.com/garlapatiharshita-jpg/AERO-INDIA), which has no licence, so its owner must be asked before publishing. Copernicus Sentinel-5P, ERA5 and CAMS. Open-Meteo.com (CC BY 4.0). NASA MODIS and VIIRS. FAO GAUL. Jethva, [GK2A fire data](https://doi.org/10.5281/zenodo.20084790) (CC BY 4.0).
 
 - Jethva, H. (2026). Timing the Flames: Geostationary Satellite Detection of Diurnally Shifting Stubble Burning in Northwestern India. *Remote Sensing* 18(10), 1506. [doi:10.3390/rs18101506](https://doi.org/10.3390/rs18101506)
 - Kawano, A. et al. (2025). Improved daily PM2.5 estimates in India reveal inequalities in recent enhancement of air quality. *Science Advances* 11(4), eadq1071. [doi:10.1126/sciadv.adq1071](https://doi.org/10.1126/sciadv.adq1071). It maps daily PM2.5 over India at 10 km with a two-stage machine learning model. Only the abstract, on PubMed, was read.

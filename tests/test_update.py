@@ -27,6 +27,11 @@ def test_pack_keeps_missing_apart_from_zero():
     assert b.tolist() == [0, 1, 128, 255, 255]
 
 
+def test_live_days_leave_out_the_unfinished_day():
+    days = u.live_days(pd.Timestamp(2027, 1, 5, 3, 36))
+    assert len(days) == u.LIVE_DAYS and days[-1] == pd.Timestamp(2027, 1, 4) and days[0] == pd.Timestamp(2026, 12, 26)
+
+
 @pytest.mark.skipif(not (u.OUT / "monthly/2025-01.feather").exists(), reason="needs the mapped months")
 def test_page_takes_any_later_year(tmp_path, monkeypatch):
     jan = pd.read_feather(u.MONTHLY / "2025-01.feather")
@@ -34,9 +39,15 @@ def test_page_takes_any_later_year(tmp_path, monkeypatch):
         jan.to_feather(tmp_path / f"{name}.feather")
     monkeypatch.setattr(u, "MONTHLY", tmp_path)
     monkeypatch.setattr(u, "PAGE", tmp_path / "page.html")
+    monkeypatch.setattr(u, "LIVE", tmp_path / "live")
+    two = [jan[["lat", "lon"]].assign(date=pd.Timestamp(2026, 12, 31), hcho=np.nan), jan[["lat", "lon"]].assign(date=pd.Timestamp(2027, 1, 1), hcho=170.0)]
+    pd.concat(two, ignore_index=True).to_feather(u.LIVE)
     u.build()
     d = json.loads(re.search(r'id="data" type="application/json">(.*?)</script>', (tmp_path / "page.html").read_text("utf-8")).group(1))
     assert [f["id"] for f in d["frames"]][:4] == ["2025-12", "2026-01", "2027-01", "2031-06"]
+    live = d["frames"][-1]
+    assert live["id"] == "live" and live["span"] == "31 Dec–1 Jan 2027" and "aqi" not in live
+    assert set(base64.b64decode(live["hcho"])) == {128}  # a missing day is left out of the mean, not counted as zero
     cell = d["cells"].index(round((28.75 - d["la0"]) * 4) * d["nx"] + round((77.25 - d["lo0"]) * 4))  # Delhi
     got = (base64.b64decode(d["frames"][2]["aqi"])[cell] - 1) / 254 * 500
     assert abs(got - jan[(jan.lat == 28.75) & (jan.lon == 77.25)].aqi.iloc[0]) <= 1

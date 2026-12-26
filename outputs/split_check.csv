@@ -1,0 +1,15 @@
+split,target,R2,R,MAE
+random days,aqi,0.604,0.8,30.414
+random days,pm25,0.647,0.818,14.817
+random days,pm10,0.641,0.811,29.21
+random days,no2,0.271,0.578,11.172
+random days,so2,0.055,0.366,6.699
+random days,co,0.278,0.538,0.302
+random days,o3,0.224,0.541,13.013
+unseen regions,aqi,0.241,0.585,39.995
+unseen regions,pm25,0.273,0.576,19.011
+unseen regions,pm10,0.331,0.626,37.373
+unseen regions,no2,0.048,0.394,12.814
+unseen regions,so2,-0.05,0.144,7.277
+unseen regions,co,0.121,0.373,0.336
+unseen regions,o3,0.098,0.426,14.217

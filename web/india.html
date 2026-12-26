@@ -21,7 +21,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #list{position:absolute;top:50px;left:0;right:0;margin:0;padding:4px;list-style:none;background:#fff;color:#0a2c6b;border-radius:8px;z-index:9}
 #list li{min-height:44px;padding:10px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;gap:12px}#list li[aria-selected=true]{background:#dce9ff}
 #list i{font-style:normal;color:#4f6a99;font-size:14px;text-align:right}
-body.c h1,body.c #sub{display:none}#stage{pointer-events:none}#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+body.c h1,body.c #sub,body.live #time,body.live #fires,body.live #fv,body.live #lv .top{display:none}#stage{pointer-events:none}#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #labels span{position:absolute;left:0;top:0;z-index:1;font-size:13px;font-weight:500;text-shadow:0 0 4px #06245c,0 0 8px #06245c;white-space:nowrap}
 #labels span::before{content:'';position:absolute;left:-11px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#fff;box-shadow:0 0 4px #001a4d}
 #labels span.dot{font-size:0;height:0}
@@ -65,7 +65,7 @@ small{grid-column:1/-1;font-size:13px;line-height:1.35;color:var(--soft)}
 <div id="bar"><button id="play">Pause</button><button id="l1" aria-pressed="true">AQI</button><button id="l0" aria-pressed="false">HCHO</button><button id="fires" aria-pressed="false">Fires</button><span class="sep"></span><span id="views" style="display:contents"></span></div></div>
 <div><div id="time"></div>
 <div id="key"></div></div>
-<small><span id="stat"></span> AQI is estimated from satellite and weather data for 25 km squares and shown as a monthly mean. It reads about 24 points low on average and misses most days above 200, so treat it as a guide, not a station reading. Data: Sentinel-5P, MODIS, VIIRS and ERA5; the model learned from CPCB stations in 2025. Borders: Natural Earth, India view. Cities: GeoNames.</small>
+<small><span id="stat"></span> <span id="how">AQI is estimated from satellite and weather data for 25 km squares and shown as a monthly mean. It reads about 24 points low on average and misses most days above 200, so treat it as a guide, not a station reading. Data: Sentinel-5P, MODIS, VIIRS and ERA5; the model learned from CPCB stations in 2025. Borders: Natural Earth, India view. Cities: GeoNames.</span></small>
 </footer>
 <div id="tip" hidden></div>
 <script id="places" type="application/json">__PLACES__</script>
@@ -84,7 +84,7 @@ const {ny,nx,la0,lo0,d,cells}=D, N=D.frames.length, KX=Math.cos(22*Math.PI/180),
 const kOf=new Int32Array(ny*nx).fill(-1);cells.forEach((c,k)=>kOf[c]=k);
 const FL=Math.log1p(D.fmax), vol=new Uint8Array(N*ny*nx*4);
 D.frames.forEach(f=>{f.b={};for(const k of['viirs',...Object.keys(D.scale)])if(f[k]){f.b[k]=bytes(f[k]);delete f[k]}
-  const[y,m]=f.id.split('-');f.y=y;f.m=m?+m-1:null;f.label=m?MON[f.m]+' '+y:'Oct–Nov '+y;f.tick=m?MON[f.m].slice(0,3):y});
+  const[y,m]=f.id.split('-');f.y=y;f.m=m?+m-1:null;f.label=m?MON[f.m]+' '+y:'Oct–Nov '+y;f.tick=m?MON[f.m].slice(0,3):y;if(f.span)f.label=f.tick='Now'});
 const fill=v=>{ // carry values past the coast, so the surface does not sag at the edge
   for(let p=0;p<6;p++){const w=v.slice();
     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){const i=y*nx+x;if(v[i]>=0)continue;let s=0,m=0;
@@ -104,28 +104,31 @@ const mean=(f,key)=>{const b=D.frames[f].b[key];if(!b)return null;let s=0,m=0;b.
 const cellAt=(f,lon,lat,ch)=>{const x=Math.round((lon-lo0)/d),y=Math.round((lat-la0)/d);return x<0||y<0||x>=nx||y>=ny?0:vol[(f*ny*nx+y*nx+x)*4+ch]};
 
 // ---------- state ----------
+const km=(a,b,x,y)=>Math.hypot(a-x,(b-y)*Math.cos(a*Math.PI/180))*111.2;
 const BAND=[[50,'Good','#00b050'],[100,'Satisfactory','#92d050'],[200,'Moderate','#ffff00'],[300,'Poor','#ff9900'],[400,'Very poor','#ff0000'],[501,'Severe','#c00000']]; // CPCB names and colours
 const band=v=>BAND.find(b=>Math.round(v)<=b[0]), chip=v=>`<i class="chip" style="background:${band(v)[2]}"></i>`;
-const years=[...new Set(D.frames.filter(f=>f.m!=null).map(f=>f.y))], scenes=[...years,null].map(y=>{const i=D.frames.map((f,i)=>i).filter(i=>y?D.frames[i].y==y&&D.frames[i].m!=null:D.frames[i].m==null);
-  return{year:y,from:i[0],n:i.length,cam:{x:0,y:-1.2,s:.97}}});
+const years=[...new Set(D.frames.filter(f=>f.m!=null).map(f=>f.y))], LV=D.frames.findIndex(f=>f.span);
+const scenes=[...(LV<0?[]:['Live']),...years,null].map(y=>{const i=D.frames.map((f,i)=>i).filter(i=>y=='Live'?i==LV:y?D.frames[i].y==y&&D.frames[i].m!=null:D.frames[i].m==null&&i!=LV);
+  return{year:y,live:y=='Live',from:i[0],n:i.length,cam:{x:0,y:-1.2,s:.97}}});
 let city=null,lay=1,lm=1,intro=still?0:1;
-let scene=years.length-1,A=scenes[scene].from,B=A,mix=1,wait=0,playing=!still,fireOn=0,fireMix=0,az=-.12,tilt=.9,drag=0,cam={x:0,y:0,s:1,o:0};
-const aq=()=>lay&&scenes[scene].year!=null, key=()=>aq()?'aqi':'hcho';
+let liveOn=false,touched=false,upload=()=>{},scene=scenes.length-2,A=scenes[scene].from,B=A,mix=1,wait=0,playing=!still,fireOn=0,fireMix=0,az=-.12,tilt=.9,drag=0,cam={x:0,y:0,s:1,o:0};
+const aq=()=>lay&&scenes[scene].year!=null&&(!scenes[scene].live||liveOn), key=()=>aq()?'aqi':'hcho';
 const near3=(f,c)=>{let s=0,m=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const x=Math.round((c[3]-lo0)/d)+b,y=Math.round((c[2]-la0)/d)+a,v=x<0||y<0||x>=nx||y>=ny?null:get(f,'viirs',kOf[y*nx+x]);if(v!=null){s+=v;m++}}return m?s/m:null};
 const num=(v,k)=>v==null?'no data':k=='aqi'?`${Math.round(v)} ${band(v)[1]}`:(v>=D.max-1?D.max+'+':Math.round(v))+' µmol/m²';
 const val=f=>city?[get(f,key(),city.k),near3(f,city)||0]:[mean(f,key()),mean(f,'viirs')||0];
 let top={h:1,f:1,fi:0};
+const FAR=Math.round(cells.filter(c=>{const a=la0+Math.floor(c/nx)*d,b=lo0+c%nx*d;return D.stations.every(q=>km(q[0],q[1],a,b)>50)}).length/cells.length*100);
+const HOW0=$('how').textContent, HOW=LV<0?'':`Live AQI is worked out here from the CAMS global model (Copernicus, about 45 km), through Open-Meteo.com (CC BY 4.0), averaged over the last 24 hours. It is not our model and not a station reading; our own maps are under the years. HCHO is the mean of Sentinel-5P passes, ${D.frames[LV].span}: the satellite passes once a day and its data arrives about three days later. Borders: Natural Earth, India view. Cities: GeoNames.`;
 const rankOf=(f,key,h)=>{const b=D.frames[f].b[key],x=h/D.scale[key]*254+1;let lo=0,m=0;b.forEach(v=>{if(v){m++;if(v<x-.5)lo++}});return Math.round(lo/m*100)};
-const km=(a,b,x,y)=>Math.hypot(a-x,(b-y)*Math.cos(a*Math.PI/180))*111.2;
-function readout(){const S=scenes[scene],[h,f]=val(B),F=D.frames[B],K=key();$('when').textContent=F.label;
+function readout(){const S=scenes[scene],[h,f]=val(B),F=D.frames[B],K=key();$('when').textContent=S.live&&K=='hcho'?F.span:F.label;
   $('hv').innerHTML=`${city?esc(city[0]):'India mean'} ${K=='aqi'?'AQI':'HCHO'} <strong>${num(h,K)}</strong>`;
   const p=f/top.f*100;$('fv').innerHTML=top.f<.02?'Hardly any fires':B==top.fi?`Fires <strong>at their highest</strong> for ${!S.year?'these years':S.n<12?'the year so far':'the year'}`:`Fires <strong>${p<1.5?'under 2':Math.round(p)}%</strong> of ${D.frames[top.fi].tick}`;
-  $('stat').textContent=(S.year>'2025'?`${S.year} maps use the model trained on 2025 and have not been checked against ${S.year} CPCB readings. `:'')+F.note;
+  $('stat').textContent=(!S.live&&S.year>'2025'?`${S.year} maps use the model trained on 2025 and have not been checked against ${S.year} CPCB readings. `:'')+F.note;
   [...$('time').children].forEach((b,i)=>b.setAttribute('aria-current',i+S.from==B));
   if(!city)return;
-  const k=city.k,a=get(B,'aqi',k),hc=get(B,'hcho',k),dd=(t,v)=>`<dt>${t}</dt><dd>${v}</dd>`,n=(q,x=0)=>{const v=get(B,q,k);return v==null?'–':v.toFixed(x)};
-  $('ca').innerHTML=a==null?'<b>–</b>AQI is mapped from 2025 on':`<b>${Math.round(a)}</b><strong>${chip(a)}${band(a)[1]}</strong>AQI, monthly mean`;
-  $('ch').innerHTML=hc==null?'<b>–</b><strong>HCHO</strong>No valid reading':`<b>${hc>=D.max-1?D.max+'+':Math.round(hc)}</b><strong>HCHO</strong>µmol/m²`;
+  const nw=S.live&&city.now,k=city.k,a=nw?nw.v:get(B,'aqi',k),hc=get(B,'hcho',k),dd=(t,v)=>`<dt>${t}</dt><dd>${v}</dd>`,n=(q,x=0)=>{const v=nw?nw.V[CAMS[q]]:get(B,q,k);return v==null?'–':v.toFixed(x)};
+  $('ca').innerHTML=a==null?`<b>–</b>${S.live?'Live AQI has not loaded':'AQI is mapped from 2025 on'}`:`<b>${Math.round(a)}</b><strong>${chip(a)}${band(a)[1]}</strong>AQI, ${S.live?'last 24 hours':'monthly mean'}`;
+  $('ch').innerHTML=hc==null?'<b>–</b><strong>HCHO</strong>No valid reading':`<b>${hc>=D.max-1?D.max+'+':Math.round(hc)}</b><strong>HCHO</strong>µmol/m²${S.live?', '+F.span:''}`;
   $('mark').hidden=a==null;$('mark').firstChild.style.left=Math.min(100,(a||0)/5)+'%';
   const r=(q,v)=>Math.min(99,rankOf(B,q,v));
   $('note').textContent=F.label+'. '+(a!=null?`AQI is higher than in ${r('aqi',a)}% of India`+(hc!=null?`, HCHO higher than in ${r('hcho',hc)}%.`:'.'):hc!=null?`HCHO is higher than in ${r('hcho',hc)}% of India.`:'');
@@ -133,17 +136,18 @@ function readout(){const S=scenes[scene],[h,f]=val(B),F=D.frames[B],K=key();$('w
   const w=get(B,'aqi_worst',k),prev=F.m==null?-1:D.frames.findIndex(g=>g.m==F.m&&+g.y==+F.y-1),pa=prev<0?null:get(prev,'aqi',k),
     st=Math.min(...D.stations.map(q=>km(q[0],q[1],city[2],city[3]))),fr=near3(B,city);
   $('facts').innerHTML=(w==null?'':dd('Worst day this month',chip(w)+'AQI '+Math.round(w)))+(pa==null?'':dd(D.frames[prev].label,chip(pa)+'AQI '+Math.round(pa)))
-    +dd('Fires nearby',fr==null?'no data':fr<.02?'hardly any':fr.toFixed(2)+' per day')+dd('Nearest CPCB station',st<1?'under 1 km':Math.round(st)+' km')+dd('Location',`${city[2].toFixed(2)}°N, ${city[3].toFixed(2)}°E`)}
+    +(S.live?'':dd('Fires nearby',fr==null?'no data':fr<.02?'hardly any':fr.toFixed(2)+' per day'))+dd('Nearest CPCB station',st<1?'under 1 km':Math.round(st)+' km')+dd('Location',`${city[2].toFixed(2)}°N, ${city[3].toFixed(2)}°E`)}
 function go(f){A=mix>.5?B:A;B=f;mix=still?1:0;wait=0;readout()}
 function setScene(s,f){scene=s;const S=scenes[s],q=aq();
-  $('title').textContent=S.year?(q?'The air over India in ':'HCHO over India in ')+S.year:'HCHO and fires in the burning season';
-  $('sub').textContent=S.year?(q?'Surface AQI, from green (good) to red (very poor). ':'Formaldehyde seen from space. ')+'Pick a city for its details.':'October to November each year, 2019 to 2025.';
+  document.body.classList.toggle('live',S.live);
+  $('title').textContent=S.live?(q?'The air over India now':'HCHO over India, latest passes'):S.year?(q?'The air over India in ':'HCHO over India in ')+S.year:'HCHO and fires in the burning season';
+  $('sub').textContent=S.live?(q?'AQI over the last 24 hours, from green (good) to red (very poor). ':(lay?'Live AQI has not loaded. ':'')+`Mean of ${D.frames[LV].span}. `)+'Pick a city for its details.':S.year?(q?`Surface AQI estimated from satellites. ${FAR}% of India is over 50 km from a CPCB station we could use. `:'Formaldehyde seen from space. ')+'Pick a city for its details.':'October to November each year, 2019 to 2025.';
   $('city').hidden=!city;document.body.classList.toggle('c',!!city);if(city){$('cn').textContent=city[0];$('cs').textContent=TW.st[city[1]]}
   $('views').innerHTML=scenes.map((v,i)=>`<button data-s="${i}" aria-pressed="${i==s}">${v.year||'Oct–Nov, 2019–2025'}</button>`).join('');
-  $('l1').setAttribute('aria-pressed',q);$('l0').setAttribute('aria-pressed',!q);$('l1').disabled=!S.year;$('l1').style.opacity=S.year?1:.45;
+  $('l1').setAttribute('aria-pressed',q);$('l0').setAttribute('aria-pressed',!q);$('l1').disabled=!S.year||S.live&&!liveOn;$('l1').style.opacity=$('l1').disabled?.45:1;$('how').textContent=S.live?HOW:HOW0;
   $('fires').setAttribute('aria-pressed',!!fireOn);
   $('key').innerHTML=(q?BAND.map((b,i)=>`<span><i class="dot" style="background:${b[2]}"></i>${b[1]} ${i?BAND[i-1][0]+1:0}–${Math.min(500,b[0])}</span>`).join(''):`<span>HCHO 0<span id="ramp" style="background:${GRAD}"></span>${D.max}+ µmol/m²</span><span><i class="dot" style="background:#4a5557"></i>No data</span>`)
-    +(fireOn?'<span><i class="dot" style="background:var(--fire);border-radius:50%"></i>Fires (VIIRS)</span>':'');
+    +(fireOn&&!S.live?'<span><i class="dot" style="background:var(--fire);border-radius:50%"></i>Fires (VIIRS)</span>':'');
   const fr=[...Array(S.n)].map((_,i)=>S.from+i),v=fr.map(val);top={h:Math.max(1,...v.map(a=>a[0]||0)),f:Math.max(...v.map(a=>a[1])),fi:0};top.fi=fr[v.findIndex(a=>a[1]==top.f)];
   $('time').innerHTML=fr.map((g,i)=>{const m=D.frames[g],h=v[i][0];
     return `<button data-f="${g}" aria-label="${m.label}: ${num(h,key())}"><u><s style="height:${(h||0)/top.h*100}%;background:${q&&h!=null?band(h)[2]:'var(--hcho)'}"></s>${fireOn?`<s style="height:${top.f<.02?3:Math.max(3,v[i][1]/top.f*100)}%;background:var(--fire)"></s>`:''}</u>${m.tick}</button>`}).join('');
@@ -152,6 +156,7 @@ const camNow=()=>city?{x:(city[3]-CX)*KX,y:city[2]-CY+.4,s:2.6,o:1}:{...scenes[s
 const setPlay=p=>{playing=p;$('play').textContent=p?'Pause':'Play'};
 $('time').onclick=e=>{const b=e.target.closest('button');if(b){setPlay(false);go(+b.dataset.f)}};
 $('play').onclick=()=>setPlay(!playing);
+$('bar').addEventListener('click',()=>touched=true,true);
 $('views').onclick=e=>{const b=e.target.closest('button');if(b){const s=+b.dataset.s,m=D.frames[B].m,f=scenes[s].from+(m!=null&&scenes[s].year&&city?Math.min(m,scenes[s].n-1):0);if(!scenes[s].year)fireOn=1;setScene(s);go(f)}};
 for(const l of[0,1])$('l'+l).onclick=()=>{lay=l;fireOn=l?0:1;if(still)lm=l;setScene(scene,B)};
 $('home').onclick=()=>pick(null);
@@ -166,7 +171,7 @@ function list(){const t=norm($('q').value);
   $('list').hidden=!t;$('q').setAttribute('aria-expanded',!!t);
   $('list').innerHTML=found.map((c,i)=>`<li role="option" id="o${i}" data-i="${i}" aria-selected="${i==at}">${esc(c[0])}<i>${esc(TW.st[c[1]])}</i></li>`).join('')||'<li>No city by that name</li>';
   $('q').setAttribute('aria-activedescendant',found.length?'o'+at:'')}
-function pick(c){if(c)c.k=kAt(c[3],c[2]);city=c;intro=0;$('q').value='';list();$('q').blur();$('tip').hidden=true;setScene(scene,B);if(c)setPlay(false);clearInterval(timer);if(c){air(c);timer=setInterval(()=>air(c),9e5)}}
+function pick(c){touched=true;if(c)c.k=kAt(c[3],c[2]);city=c;intro=0;$('q').value='';list();$('q').blur();$('tip').hidden=true;setScene(scene,B);if(c)setPlay(false);clearInterval(timer);if(c){air(c);timer=setInterval(()=>air(c),9e5)}}
 $('q').oninput=()=>{at=0;list()};
 $('q').onkeydown=e=>{if(e.key=='Escape'){$('q').value='';list()}else if(e.key=='Enter'){if(found[at])pick(found[at])}
   else if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();at=(at+(e.key=='ArrowDown'?1:found.length-1))%(found.length||1);list()}};
@@ -183,11 +188,30 @@ function aqi(j,now){const t=j.hourly.time,e=t.filter(x=>x<=now).length,S=[],V={}
     else{const w=a.filter(v=>v!=null);c=w.length>15?avg(w):null}
     if(c==null)continue;V[k]=c;const b=BR[k][1];let i=1;while(i<6&&c>b[i])i++;S.push([Math.min(500,EDGE[i-1]+(c-b[i-1])/(b[i]-b[i-1])*(EDGE[i]-EDGE[i-1])),k])}
   if(S.length<3||V.pm2_5==null&&V.pm10==null)return null;S.sort((a,b)=>b[0]-a[0]);return{v:Math.round(S[0][0]),k:S[0][1],V,t:t[e-1]}}
+const CAMS={pm25:'pm2_5',pm10:'pm10',no2:'nitrogen_dioxide',o3:'ozone',co:'carbon_monoxide'};
+async function cams(ps){const r=await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${ps.map(p=>p[0])}&longitude=${ps.map(p=>p[1])}&hourly=${Object.keys(BR)}&past_days=1&forecast_days=1&timeformat=unixtime`);
+  if(!r.ok)throw Error('Open-Meteo '+r.status);return[await r.json()].flat().map(j=>aqi(j,Date.now()/1000))}
 async function air(c){const L=$('lv');L.innerHTML='<p class="s">Loading live air quality…</p>';
-  try{const r=await fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${c[2]}&longitude=${c[3]}&hourly=${Object.keys(BR)}&past_days=1&forecast_days=1&timeformat=unixtime`);
-    if(!r.ok)throw 0;const a=aqi(await r.json(),Date.now()/1000);if(city!=c)return;if(!a)throw 0;
-        L.innerHTML=`<div class="top"><b>${a.v}</b><span>AQI right now: ${band(a.v)[1]}<br><small>Led by ${BR[a.k][0]}</small></span></div><p class="s">24 hours to ${new Date(a.t*1000).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})} IST. A separate CAMS model via Open-Meteo, not our map or a station.</p>`;
-  }catch(_){if(city==c)L.innerHTML='<p class="s">Live AQI could not load. It needs internet and works in the the page or the app; the map itself works without it.</p>'}}
+  try{const[a]=await cams([[c[2],c[3]]]);if(city!=c)return;if(!a)throw 0;c.now=a;if(scenes[scene].live)readout();
+    L.innerHTML=`<div class="top"><b>${a.v}</b><span>AQI right now: ${band(a.v)[1]}</span></div><p class="s">Live AQI is led by ${BR[a.k][0]}, over the 24 hours to ${new Date(a.t*1000).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})} IST. It comes from the CAMS model via Open-Meteo, not our map or a station.</p>`;
+  }catch(_){if(city==c)L.innerHTML=`<p class="s">${scenes[scene].live&&liveOn?'The exact value for this place could not load, so the AQI above is read from the live map.':'Live AQI could not load. It needs internet; the monthly maps work without it.'}</p>`}}
+
+// Live AQI for all of India: CAMS at whole degrees (its own cells are 0.4 degrees), bilinear in between
+// shortcut: one degree keeps a page load near 450 of Open-Meteo's 600 free calls a minute; use 0.4 degrees with a paid key
+async function loadLive(){
+  const at=cells.map(c=>[la0+Math.floor(c/nx)*d,lo0+c%nx*d]),ids=[...new Set(at.map(p=>Math.round(p[0])+','+Math.round(p[1])))];let got=null;
+  try{const o=JSON.parse(localStorage.firehcho);if(Date.now()-o.t<36e5&&o.g.length==ids.length)got=o.g}catch(_){}
+  try{if(!got){const jobs=[];for(let i=0;i<ids.length;i+=100)jobs.push(cams(ids.slice(i,i+100).map(s=>s.split(','))));got=(await Promise.all(jobs)).flat();
+      try{localStorage.firehcho=JSON.stringify({t:Date.now(),g:got})}catch(_){}}
+    const node=new Map(ids.map((s,i)=>[s,got[i]])),f=D.frames[LV];
+    const mid=(p,read)=>{const y=Math.floor(p[0]),x=Math.floor(p[1]);let s=0,w=0;for(const a of[0,1])for(const b of[0,1]){const q=node.get(`${y+a},${x+b}`),v=q&&read(q),g=(1-Math.abs(p[0]-y-a))*(1-Math.abs(p[1]-x-b));if(v!=null&&g>0){s+=v*g;w+=g}}return w?s/w:null};
+    const put=(k,read)=>f.b[k]=Uint8Array.from(at,p=>{const v=mid(p,read);return v==null?0:1+Math.round(Math.min(1,v/D.scale[k])*254)});
+    put('aqi',q=>q.v);for(const k in CAMS)put(k,q=>q.V[CAMS[k]]);
+    if(f.b.aqi.filter(v=>v).length<cells.length*.95)throw Error('too few values');
+    const v=new Float32Array(ny*nx).fill(-1);cells.forEach((c,i)=>{if(f.b.aqi[i])v[c]=(f.b.aqi[i]-1)*255/254});
+    fill(v).forEach((x,i)=>vol[(LV*ny*nx+i)*4+3]=Math.max(0,x));upload();liveOn=true;
+    if(!touched)setScene(0);else if(scenes[scene].live)setScene(scene,B)
+  }catch(e){console.warn('Live AQI:',e)}}
 $('fires').onclick=()=>{fireOn^=1;setScene(scene,B)};
 
 const stops=[[13,104,116],[24,150,146],[98,200,152],[214,232,128],[255,247,212]];
@@ -262,6 +286,7 @@ const sparks=vao(sv,4);
 gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,gl.createTexture());
 gl.texImage3D(gl.TEXTURE_2D_ARRAY,0,gl.RGBA8,nx,ny,N,0,gl.RGBA,gl.UNSIGNED_BYTE,vol);
 for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D_ARRAY,k,v);
+upload=()=>{gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,LV,nx,ny,1,gl.RGBA,gl.UNSIGNED_BYTE,vol,LV*ny*nx*4)};
 // borders drawn once: red = inside India, green = state lines, blue = soft halo
 {const S=2048,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
  const path=rs=>{g.beginPath();for(const r of rs){r.forEach((p,i)=>g[i?'lineTo':'moveTo']((p[0]-W0)/(W1-W0)*S,(1-(p[1]-S0)/(S1-S0))*S));g.closePath()}};
@@ -308,12 +333,13 @@ function draw(time){view();gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0
 
 let last=0,swing=0;
 function tick(ms){const dt=Math.min(.1,(ms-last)/1000||0);last=ms;
-  if(mix<1)mix=Math.min(1,mix+dt/1.1);else if(playing&&!intro){wait+=dt;const S=scenes[scene],end=B==S.from+S.n-1;if(wait>(end?3:1.6))go(end?S.from:B+1)}
+  if(mix<1)mix=Math.min(1,mix+dt/1.1);else if(playing&&!intro&&scenes[scene].n>1){wait+=dt;const S=scenes[scene],end=B==S.from+S.n-1;if(wait>(end?3:1.6))go(end?S.from:B+1)}
   const t=camNow(),k=1-Math.exp(-dt*1.6);for(const q in cam)cam[q]+=(t[q]-cam[q])*k;
   fireMix+=(fireOn-fireMix)*(still?1:1-Math.exp(-dt*6));lm+=(+aq()-lm)*(still?1:1-Math.exp(-dt*4));intro=Math.max(0,intro-dt/3.2);
   if(!still&&playing&&!drag){const o=Math.sin(swing)*.3;swing+=dt*.16;az+=Math.sin(swing)*.3-o}
   draw(still?0:ms/1000);requestAnimationFrame(tick)}
 requestAnimationFrame(tick);
+if(LV>=0){loadLive();setInterval(loadLive,36e5)}
 
 // ---------- drag to turn, point to read ----------
 let from=null;cv.onpointerdown=e=>{drag=1;from=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};

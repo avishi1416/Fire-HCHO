@@ -1,5 +1,5 @@
 """FireHCHO app. Reads only saved files in outputs/. The India screen also asks Open-Meteo for the
-present AQI of a chosen city; everything else works offline.
+present AQI; everything else works offline.
 
   .venv\\Scripts\\python -m streamlit run app.py
 """

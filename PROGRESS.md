@@ -8,6 +8,7 @@ Plan: `FireHCHO_Project_Reference.pdf` (final). Branch: `firehcho-build`.
 - [x] 2. Objective 2: HCHO maps, hotspots, fires, wind, late-fire check
 - [x] 3. Objective 1: features, models, scores, AQI maps
 - [x] 4. App and REPORT.md
+- [x] 5. Added at the owner's request: India screen, 2026 maps, monthly updates, live view
 
 ## Decisions
 
@@ -26,6 +27,8 @@ Plan: `FireHCHO_Project_Reference.pdf` (final). Branch: `firehcho-build`.
 | No averages of month and day of year | They carry no information | None |
 | All models are tested on 7 January onwards | The GRU needs seven days, and every model must have the same rows | None |
 | GK2A days with no record at all are missing, not zero | It may be an outage | A few quiet days are lost |
+| Live HCHO uses the final Sentinel-5P product, mean of ten days | The near-real-time product was only 1 to 2 days ahead on Earth Engine, and one product keeps the live and monthly maps comparable | Live HCHO is a day or two older |
+| Live AQI is CAMS at whole degrees | Keeps one page load near 450 of Open-Meteo's 600 free requests a minute | Small hotspots are smoothed; a chosen city gets its own value |
 
 ## Log
 
@@ -37,3 +40,7 @@ Plan: `FireHCHO_Project_Reference.pdf` (final). Branch: `firehcho-build`.
 - Objective 2 finished. The late-fire idea is not supported, and is reported as such.
 - The app was opened in a browser: all four pages draw, with no requests outside this computer.
 - A bias correction for AQI was tested after the main run. It cut the bias from -23.6 to -6.0 but raised the MAE by 1.3 points, over the limit of 1 set beforehand, so the maps are unchanged.
+- January 2026 cost 4.00 EECU-hours. Ten days of live HCHO cost 0.07.
+- The mapping code gives exactly the same monthly AQI for 2025 as the original run.
+- Random split against unseen regions, AQI R²: 0.60 against 0.24 (`src/split_check.py`).
+- The Windows task "FireHCHO update" now runs every day at 11:00.

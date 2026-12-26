@@ -1,19 +1,21 @@
-"""Monthly update: download new months, map AQI and HCHO, rebuild the India screen.
+"""Daily update: fetch the latest HCHO, map any new month of AQI and HCHO, rebuild the India screen.
 
   python src/update.py          everything that is new; safe to run at any time, does nothing if nothing is new
-  python src/update.py schedule    let Windows run this every Sunday at 11:00, or at the next start after that
-  python src/update.py build    only rebuild outputs/firehcho_india.html from the months already mapped
+  python src/update.py schedule    let Windows run this every day at 11:00, or at the next start after that
+  python src/update.py build    only rebuild outputs/firehcho_india.html from what is already on disk
 
 A month is ready once every source holds an image from after its end. If a source is still behind
 WAIT days after the month ended, the month is mapped without the missing days and the screen says so.
 The models are the ones trained on 2025, so later years are estimates until they are checked
 against CPCB readings for those years.
+The live AQI on the screen does not come from here: the page itself asks Open-Meteo for it.
 """
 import base64
 import json
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +29,8 @@ from train import OUT, ROOT, aqi  # noqa: E402
 
 START = pd.Timestamp(2025, 1, 1)
 WAIT = 120
+LIVE_DAYS = 10  # one satellite pass a day, often blocked by cloud, so the live HCHO map needs several
+LIVE = OUT / "hcho_live.feather"
 TASK = "FireHCHO update"
 MONTHLY = OUT / "monthly"
 PAGE = OUT / "firehcho_india.html"
@@ -87,6 +91,26 @@ def write(df, path):
     tmp.replace(path)
 
 
+def live_days(newest):
+    """The last LIVE_DAYS whole days. The day of the newest image may still be incomplete."""
+    return pd.date_range(end=newest.normalize() - pd.Timedelta(days=1), periods=LIVE_DAYS)
+
+
+def update_live(newest):
+    """Daily HCHO for the live view, from the same product as the monthly maps. Only new days are downloaded."""
+    days = live_days(newest)
+    old = pd.read_feather(LIVE) if LIVE.exists() else pd.DataFrame({"date": pd.to_datetime([])})
+    new = [d for d in days if not (old.date == d).any()]
+    if not new:
+        return
+    with ThreadPoolExecutor(5) as pool:
+        got = list(pool.map(lambda d: extract.fetch("hcho", [(d.isoformat(), (d + pd.Timedelta(days=1)).isoformat())], extract.LONS, extract.LATS)[0], new))
+    idx = pd.MultiIndex.from_product([new, extract.LATS, extract.LONS], names=["date", "lat", "lon"])
+    d = idx.to_frame(index=False).assign(hcho=np.concatenate(got).ravel() * 1e6)  # µmol/m2
+    write(pd.concat([p for p in (old[old.date.isin(days)], d) if len(p)], ignore_index=True), LIVE)
+    print(f"live HCHO: {days[0]:%d %b} to {days[-1]:%d %b %Y}, {len(new)} new days", flush=True)
+
+
 def pack(v, top, log=False):
     """One byte per cell: 0 is no data, 1 to 255 is 0 to top."""
     v = np.asarray(v, "float64")
@@ -116,6 +140,11 @@ def build():
         d = cells.merge(d, on=["lat", "lon"], how="left")
         frames.append({"id": name, "note": notes.get(name, ""), "viirs": pack(d.viirs, fmax, log=True),
                        **{c: pack(d[c], top) for c, top in SCALE.items() if c in d}})
+    if LIVE.exists():
+        d = pd.read_feather(LIVE)
+        a, b = d.date.min(), d.date.max()
+        d = cells.merge(d.groupby(["lat", "lon"], as_index=False).hcho.mean(), on=["lat", "lon"], how="left")
+        frames.append({"id": "live", "span": f"{a.day}{'' if a.month == b.month else f' {a:%b}'}–{b.day} {b:%b %Y}", "note": "", "hcho": pack(d.hcho, SCALE["hcho"])})
     lats, lons = np.arange(cells.lat.min(), cells.lat.max() + 0.1, 0.25), np.arange(cells.lon.min(), cells.lon.max() + 0.1, 0.25)
     index = (((cells.lat - lats[0]) * len(lons) + cells.lon - lons[0]) * 4).round().astype(int).tolist()
     data = {"la0": lats[0], "lo0": lons[0], "ny": len(lats), "nx": len(lons), "cells": index, "scale": SCALE, "fmax": fmax, "frames": frames,
@@ -133,27 +162,33 @@ def schedule():
     """A task for this user only; it needs no administrator rights. Its output goes to outputs/update.log."""
     exe, me = ROOT / ".venv/Scripts/pythonw.exe", Path(__file__).resolve()
     ps = (f"$a = New-ScheduledTaskAction -Execute '{exe}' -Argument '\"{me}\" --log' -WorkingDirectory '{ROOT}';"
-          "$t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 11:00;"
+          "$t = New-ScheduledTaskTrigger -Daily -At 11:00;"
           "$s = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries;"
           f"Register-ScheduledTask -TaskName '{TASK}' -Action $a -Trigger $t -Settings $s -Force -ErrorAction Stop | Out-Null")
     subprocess.run(["powershell", "-NoProfile", "-Command", ps], check=True)
-    print(f"Windows task '{TASK}' is set for Sundays at 11:00")
+    print(f"Windows task '{TASK}' is set for every day at 11:00")
 
 
 def main():
     import ee
     today = pd.Timestamp.now().normalize()
     firsts = list(pd.date_range(START, today - pd.offsets.MonthBegin(1), freq="MS"))
-    failed = False
-    if any(not raw(f).exists() for f in firsts):
+    failed, newest = False, None
+    try:
         ee.Initialize(project=extract.PROJECT)
         newest = newest_images()
+        update_live(newest["hcho"])
+    except Exception as err:  # keep the last live map; its dates are on the screen
+        print("Earth Engine stopped:", str(err)[:300], flush=True)
+        failed = True
     for first in firsts:  # in order, because each month needs the one before
         name, t = f"{first:%Y-%m}", time.time()
         if (MONTHLY / f"{name}.feather").exists():
             continue
         try:
             if not raw(first).exists():
+                if newest is None:  # Earth Engine could not be reached: try again next run
+                    break
                 behind = late(first, today, newest)
                 if behind is None:
                     print(name, "waits for", ", ".join(f"{SOURCES[n]} (now at {x:%d %b %Y})" for n, x in newest.items() if x < first + pd.offsets.MonthBegin(1)), flush=True)
