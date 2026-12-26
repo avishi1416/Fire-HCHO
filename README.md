@@ -1,16 +1,27 @@
-# AQI and HCHO starter
+# FireHCHO
 
-Setup (Windows on Arm, Python 3.12 or newer):
+Surface AQI and formaldehyde (HCHO) hotspots over India from satellite data, for ISRO Bharatiya Antariksh Hackathon 2026, Problem Statement 3. Results and limits are in [REPORT.md](REPORT.md).
 
-    python -m venv .venv
-    .venv\Scripts\activate
-    pip install -r requirements.txt
+## Open the app
 
-Run in this order:
+It reads saved files in `outputs/` and needs no internet:
 
-1. `python cpcb_aqi.py` checks the AQI formula.
-2. `python fire_hcho.py` checks the fire and HCHO test on made-up data with a known answer.
-3. `git clone --depth 1 https://github.com/SujayBhoi/Vayudrishti`, then `python run_day1.py Vayudrishti` shows how accuracy falls in unseen regions, on real data.
-4. `python gee_extract.py ...` pulls your own satellite data. See the notes at the top of the file. It has not been run yet, because it needs your Earth Engine account.
+    .venv\Scripts\python -m streamlit run app.py
 
-Fire data for step 2 with real values: GK2A late-afternoon detections at https://zenodo.org/records/20084790
+The maps in the app need `outputs/*.feather`, which stay out of git. On a new computer, run the steps below first.
+
+## Rebuild everything
+
+    .venv\Scripts\python -m pip install -r requirements.txt
+    .venv\Scripts\python src\extract.py A        # then B, C and missing; needs an Earth Engine sign-in
+    .venv\Scripts\python src\hotspots.py         # Objective 2
+    .venv\Scripts\python src\features.py         # Objective 1
+    .venv\Scripts\python src\train.py
+    .venv\Scripts\python src\map_aqi.py
+    .venv\Scripts\python -m pytest -q tests
+
+Before `features.py`, save the CPCB file from the [AERO-INDIA repository](https://github.com/garlapatiharshita-jpg/AERO-INDIA) as `data/raw/cpcb/cpcb_2025.csv`. The GK2A files go in `data/raw/gk2a`.
+
+The GRU trains on Colab with `notebooks/gru_colab.ipynb`: upload `data/processed/gru_input.npz` (written by `train.py`), put the resulting `gru_predictions.csv` in `outputs/`, and run `train.py` again.
+
+`cpcb_aqi.py` (AQI formula), `fire_hcho.py` (late-fire test) and `validate.py` (region splits) are starter files that the code in `src/` uses. `gee_extract.py` and `run_day1.py` are starter files that are no longer needed.

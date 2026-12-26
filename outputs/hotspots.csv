@@ -1,0 +1,8 @@
+season,cluster,main_region,states,cells,lat,lon,hcho_umol_m2,viirs_fires_per_cell_day,modis_fires_per_cell_day,times_viirs_of_other_cells,temp_c
+March-May,2,Eastern plateau,"Orissa, Chhattisgarh, Andhra Pradesh",141,20.809,84.17,272.288,0.227,0.199,1.625,29.621
+March-May,1,West,"Maharashtra, Chhattisgarh, Andhra Pradesh",58,19.591,80.457,272.942,0.526,0.39,3.765,31.093
+March-May,3,Indo-Gangetic Plain,West Bengal,6,22.708,88.458,271.686,0.015,0.008,0.11,28.729
+March-May,0,South,Kerala,4,11.25,76.062,267.439,0.025,0.009,0.177,27.578
+March-May,4,Eastern plateau,"Jharkhand, West Bengal",4,24.875,87.875,266.148,0.114,0.092,0.818,27.518
+October-November,1,Indo-Gangetic Plain,"Uttar Pradesh, Punjab, Haryana, Delhi, Madhya Pradesh, Rajasthan, Uttarakhand",218,28.906,77.826,253.545,0.86,1.173,27.66,22.355
+October-November,0,Indo-Gangetic Plain,Bihar,6,26.0,85.292,241.182,0.002,0.001,0.051,24.195

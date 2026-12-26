@@ -4,10 +4,10 @@ Plan: `FireHCHO_Project_Reference.pdf` (final). Branch: `firehcho-build`.
 
 ## Stages
 
-- [ ] 1. Extract sets A, B and C
-- [ ] 2. Objective 2: HCHO maps, hotspots, fires, wind, late-fire check
+- [x] 1. Extract sets A, B and C
+- [x] 2. Objective 2: HCHO maps, hotspots, fires, wind, late-fire check
 - [x] 3. Objective 1: features, models, scores, AQI maps
-- [ ] 4. App and REPORT.md
+- [x] 4. App and REPORT.md
 
 ## Decisions
 
@@ -34,3 +34,5 @@ Plan: `FireHCHO_Project_Reference.pdf` (final). Branch: `firehcho-build`.
 - Objective 1 was finished before Objective 2, because set A was complete first.
 - The GRU was trained on Colab by the project owner. Its 167,530 predictions match the station table with none missing.
 - XGBoost, Random Forest and the GRU have nearly the same AQI error (`outputs/scores.csv`), so XGBoost still makes the maps, as the plan says.
+- Objective 2 finished. The late-fire idea is not supported, and is reported as such.
+- The app was opened in a browser: all four pages draw, with no requests outside this computer.

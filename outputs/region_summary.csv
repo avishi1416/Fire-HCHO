@@ -1,0 +1,15 @@
+season,region,cells,hotspot_cells,high_cells,hcho_umol_m2,viirs,modis,temp_c
+March-May,Central India,630,46,50,208.085,0.199,0.184,29.531
+March-May,Eastern plateau,327,116,120,250.091,0.201,0.174,28.716
+March-May,Himalaya,499,0,0,70.506,0.038,0.038,-1.764
+March-May,Indo-Gangetic Plain,749,8,11,222.417,0.148,0.137,27.827
+March-May,Northeast,384,0,3,171.773,0.532,0.669,19.056
+March-May,South,871,15,15,206.066,0.109,0.081,29.139
+March-May,West,1168,28,33,175.985,0.054,0.044,29.861
+October-November,Central India,630,1,1,167.057,0.055,0.071,23.267
+October-November,Eastern plateau,327,0,0,158.646,0.017,0.026,23.644
+October-November,Himalaya,499,1,1,79.195,0.009,0.011,-3.089
+October-November,Indo-Gangetic Plain,749,221,224,219.537,0.33,0.468,23.268
+October-November,Northeast,384,0,0,127.122,0.008,0.007,18.258
+October-November,South,871,0,0,141.196,0.015,0.013,24.723
+October-November,West,1168,1,6,163.433,0.015,0.022,24.716

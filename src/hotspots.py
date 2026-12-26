@@ -69,6 +69,14 @@ def source_regions(cells):
     return pd.DataFrame(rows).sort_values(["season", "cells"], ascending=[True, False]).round(3)
 
 
+def region_summary(cells):
+    """Mean HCHO and fires of every region, with or without a hotspot."""
+    g = cells.assign(hot=cells.cluster >= 0).groupby(["season", "region"], as_index=False)
+    t = g.agg(cells=("hcho", "size"), hotspot_cells=("hot", "sum"), high_cells=("high", "sum"), hcho_umol_m2=("hcho", "mean"),
+              viirs=("viirs", "mean"), modis=("modis", "mean"), temp_c=("temp_c", "mean"))
+    return t.assign(hcho_umol_m2=t.hcho_umol_m2 * 1e6).round(3)
+
+
 def ranks(d, cols):
     return d[cols].rank().to_numpy()
 
@@ -182,7 +190,7 @@ def draw(cells, table):
         for ax in axes:
             ax.contour(hot.columns, hot.index, hot, levels=[0.5], colors="#191919", linewidths=1)
             for r in table[table.season == s].head(5).itertuples():
-                ax.annotate(str(r.cluster + 1), (r.lon, r.lat), fontsize=9, ha="center", va="center",
+                ax.annotate(str(r.cluster + 1), (r.lon, r.lat), xytext=(0, 0 if r.cells > 20 else 14), textcoords="offset points", fontsize=9, ha="center", va="center",
                             bbox={"boxstyle": "round,pad=0.2", "fc": "white", "ec": "#191919", "lw": 0.5})
             ax.set_aspect(1.08)
             ax.spines[["top", "right"]].set_visible(False)
@@ -211,6 +219,7 @@ def main():
     cells.to_feather(OUT / "hcho_cells.feather")
     table = source_regions(cells)
     table.to_csv(OUT / "hotspots.csv", index=False)
+    region_summary(cells).to_csv(OUT / "region_summary.csv", index=False)
     by_region(b, ["viirs", "modis"], "ym").to_csv(OUT / "fire_correlation.csv", index=False)
     series(b).to_csv(OUT / "region_series.csv", index=False)
     draw(cells, table)

@@ -153,9 +153,11 @@ def main():
     s["region"] = (s.lat // 2).astype(int).astype(str) + "_" + (s.lon // 2).astype(int).astype(str)
     assert (s.groupby("region").fold.nunique() == 1).all()
     s.to_feather(PROC / "stations.feather")
-    print(f"{raw.station_id.nunique()} stations, {len(dropped)} dropped, {s.station_id.nunique()} kept in "
+    line = (f"{raw.station_id.nunique()} stations, {len(dropped)} dropped, {s.station_id.nunique()} kept in "
           f"{s.region.nunique()} regions and {s.groupby(['glat', 'glon']).ngroups} cells; {len(s):,} rows, "
           f"{s.aqi.notna().sum():,} with AQI")
+    (ROOT / "outputs/station_table.txt").write_text(line + "\n")
+    print(line)
 
 
 if __name__ == "__main__":

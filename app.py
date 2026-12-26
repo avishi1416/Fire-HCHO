@@ -93,7 +93,7 @@ def series_page():
         st.markdown(f"**{title}**")
         tip = [alt.Tooltip("date:T", format="%B %Y", title="Month"), alt.Tooltip(f"{col}:Q", title=title, format=".3~f")]
         line = alt.Chart(d).mark_line(strokeWidth=2, color=colour, point=alt.OverlayMarkDef(size=60, color=colour)).encode(
-            x=alt.X("date:T", title=None), y=alt.Y(f"{col}:Q", title=None), detail="run:N", tooltip=tip).properties(height=200)
+            x=alt.X("date:T", title=None, axis=alt.Axis(format="%Y", tickCount="year")), y=alt.Y(f"{col}:Q", title=None), detail="run:N", tooltip=tip).properties(height=200)
         st.altair_chart(line, width="stretch")
     st.caption("Monthly means for March–May and October–November only. Lines are not joined across the months in between.")
     with st.expander("Table"):
