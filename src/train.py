@@ -58,6 +58,44 @@ def predict(model, train, test, p):
     return np.expm1(m.fit(X, np.log1p(train[p].to_numpy())).predict(Z)).clip(0)
 
 
+def factors(obs, pred):
+    """Mean measured / mean predicted for each pollutant. Training on log values makes this more than 1."""
+    d = obs.merge(pred, on=KEYS, suffixes=("", "_hat"))
+    ok = {p: d[p].notna() for p in POLLUTANTS}
+    return {p: d.loc[ok[p], p].mean() / d.loc[ok[p], p + "_hat"].mean() for p in POLLUTANTS}
+
+
+def corrected(s, pred):
+    """XGBoost test predictions, scaled by factors learned without the test fold.
+
+    For test fold k, each other fold j is predicted by a model trained on neither j nor k, so the
+    factors come only from regions inside the training data. Finished pieces are kept."""
+    parts, rows = [], []
+    for k in range(5):
+        inner = []
+        for j in set(range(5)) - {k}:
+            path = PROC / "oof" / f"inner_{min(j, k)}{max(j, k)}_{j}.feather"
+            if not path.exists():
+                train, test = s[~s.fold.isin([j, k])], s[s.fold == j]
+                test[KEYS].reset_index(drop=True).assign(**{p: predict("XGBoost", train, test, p) for p in POLLUTANTS}).to_feather(path)
+                print("correction: test fold", k, "inner fold", j, flush=True)
+            inner.append(pd.read_feather(path))
+        f = factors(s[s.fold != k], pd.concat(inner, ignore_index=True))
+        rows.append({"used_for": f"test fold {k}", **f})
+        part = pred.merge(s.loc[s.fold == k, KEYS], on=KEYS)
+        parts.append(part.assign(**{p: part[p] * f[p] for p in POLLUTANTS}))
+    pd.DataFrame(rows).round(4).to_csv(OUT / "bias_factors.csv", index=False)
+    return pd.concat(parts, ignore_index=True)
+
+
+def high_days(obs, pred, model):
+    """How many measured high-AQI days were found, and the mean error on them."""
+    d = obs.merge(pred, on=KEYS, suffixes=("", "_hat")).dropna(subset=["aqi"])
+    hat = aqi(d[[p + "_hat" for p in POLLUTANTS]].set_axis(POLLUTANTS, axis=1))
+    return [{"model": model, "aqi_above": a, "measured": int((d.aqi > a).sum()), "found": int(((d.aqi > a) & (hat > a)).sum()),
+             "predicted": int((hat > a).sum()), "mean_error": round((hat - d.aqi)[d.aqi > a].mean(), 1)} for a in (200, 300, 400)]
+
+
 def score(obs, pred, model):
     """RMSE, R and MAE for each pollutant and for the AQI computed from the six predictions."""
     d = obs.merge(pred, on=KEYS, suffixes=("", "_hat"))
@@ -92,6 +130,12 @@ def main():
                 print(model, "fold", k, flush=True)
             parts.append(pd.read_feather(path))
         results.append(score(s, pd.concat(parts, ignore_index=True), model))
+        if model == "XGBoost":
+            # Tested and not used for the maps: it missed the limit set beforehand (see REPORT.md).
+            raw, name = pd.concat(parts, ignore_index=True), "XGBoost, bias corrected (not used)"
+            fixed = corrected(s, raw)
+            results.append(score(s, fixed, name))
+            pd.DataFrame(high_days(s, raw, model) + high_days(s, fixed, name)).to_csv(OUT / "high_aqi_days.csv", index=False)
     gru = OUT / "gru_predictions.csv"
     if gru.exists():
         results.append(score(s, pd.read_csv(gru, parse_dates=["date"]), "GRU + attention"))

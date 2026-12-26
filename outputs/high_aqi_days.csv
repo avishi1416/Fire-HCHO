@@ -1,0 +1,7 @@
+model,aqi_above,measured,found,predicted,mean_error
+XGBoost,200,15605,717,1822,-169.0
+XGBoost,300,7286,21,202,-226.2
+XGBoost,400,1384,0,0,-313.2
+"XGBoost, bias corrected (not used)",200,15605,2461,7218,-142.1
+"XGBoost, bias corrected (not used)",300,7286,196,1314,-202.3
+"XGBoost, bias corrected (not used)",400,1384,0,3,-291.3

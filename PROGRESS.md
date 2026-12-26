@@ -36,3 +36,4 @@ Plan: `FireHCHO_Project_Reference.pdf` (final). Branch: `firehcho-build`.
 - XGBoost, Random Forest and the GRU have nearly the same AQI error (`outputs/scores.csv`), so XGBoost still makes the maps, as the plan says.
 - Objective 2 finished. The late-fire idea is not supported, and is reported as such.
 - The app was opened in a browser: all four pages draw, with no requests outside this computer.
+- A bias correction for AQI was tested after the main run. It cut the bias from -23.6 to -6.0 but raised the MAE by 1.3 points, over the limit of 1 set beforehand, so the maps are unchanged.

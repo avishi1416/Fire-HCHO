@@ -54,6 +54,18 @@ All scores are in `outputs/scores.csv`.
 - **Why XGBoost makes the maps.** The plan keeps XGBoost unless another model has a clearly lower AQI error. The GRU's is lower by 0.05 points, which is not clear. The brief suggests a deep learning model (CNN-LSTM). Here the deep learning model, a GRU with attention, does as well as XGBoost but not clearly better.
 - **All three models predict too low,** by 24 to 25 AQI points on average. Training on log values favours typical days over extreme ones.
 - **SO₂ could not be predicted** (R 0.12 to 0.17). It is not mapped alone.
+- **High-pollution days are mostly missed.** XGBoost found 717 of 15,605 station-days with AQI above 200, and none of the 1,384 Severe ones (`outputs/high_aqi_days.csv`). The maps should not be used for health warnings.
+
+### A correction that was tested and not used
+
+To reduce the low bias, each XGBoost prediction was scaled by one factor per pollutant, learned only from regions inside the training data. The rule for using it was set before the result was known: at least halve the AQI bias, add no more than 1 point to the MAE, and do not worsen the RMSE.
+
+| XGBoost | AQI bias | AQI MAE | AQI RMSE | AQI R | Above 200: found of 15,605 |
+|---|---|---|---|---|---|
+| As used for the maps | −23.6 | 40.0 | 67.0 | 0.59 | 717 |
+| Corrected | −6.0 | 41.3 | 65.5 | 0.54 | 2,461 |
+
+It passed on bias and RMSE but added 1.3 points to the MAE, so it was not used. It also predicted AQI above 200 on 7,218 station-days, about two in three of them wrongly, and still found no Severe day. The factors are in `outputs/bias_factors.csv`.
 
 ### Maps
 
