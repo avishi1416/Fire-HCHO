@@ -6,7 +6,9 @@ FireHCHO uses satellite data and machine learning to map surface AQI over all of
 
 ![India screen: Delhi in November 2025, estimated AQI 360 and HCHO 311 µmol/m²](docs/city.png)
 
-**[Open the live map](https://avishi1416.github.io/Fire-HCHO/)** · [Full report](REPORT.md) · [Decisions and progress](PROGRESS.md) · [Run it](#run-it) · [Limits](#limits)
+### Live link: [avishi1416.github.io/Fire-HCHO](https://avishi1416.github.io/Fire-HCHO/)
+
+[Full report](REPORT.md) · [Decisions and progress](PROGRESS.md) · [Run it](#run-it) · [Limits](#limits)
 
 ## Why it matters
 
@@ -105,9 +107,10 @@ The India screen is also a single file, `outputs/firehcho_india.html`, which ope
 **4. Keep it up to date**
 
     .venv\Scripts\python src\update.py             # latest HCHO and every new month
-    .venv\Scripts\python src\update.py schedule    # lets Windows do that every day at 11:00
+    .venv\Scripts\python src\update.py schedule    # lets Windows do that every day at 11:00, and update the live link
+    .venv\Scripts\python src\update.py publish     # updates the live link now
 
-A month is usually ready about two months later, because the VIIRS fire data is slowest. After 120 days it is mapped without the late source, and the screen says so. Each month costs about 4 Earth Engine compute-hours. To stop the updates, delete "FireHCHO update" in Windows Task Scheduler.
+A month is usually ready about two months later, because the VIIRS fire data is slowest. After 120 days it is mapped without the late source, and the screen says so. Each month costs about 4 Earth Engine compute-hours. The live link is GitHub Pages serving the `gh-pages` branch, which holds only the newest India screen. To stop the updates, delete "FireHCHO update" in Windows Task Scheduler.
 
 ## Limits
 

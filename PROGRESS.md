@@ -44,3 +44,4 @@ Plan: `FireHCHO_Project_Reference.pdf` (final). Branch: `firehcho-build`.
 - The mapping code gives exactly the same monthly AQI for 2025 as the original run.
 - Random split against unseen regions, AQI R²: 0.60 against 0.24 (`src/split_check.py`).
 - The Windows task "FireHCHO update" now runs every day at 11:00.
+- The India screen is public at https://avishi1416.github.io/Fire-HCHO/. The daily task also updates it.

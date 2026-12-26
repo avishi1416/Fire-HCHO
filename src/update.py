@@ -1,7 +1,8 @@
 """Daily update: fetch the latest HCHO, map any new month of AQI and HCHO, rebuild the India screen.
 
   python src/update.py          everything that is new; safe to run at any time, does nothing if nothing is new
-  python src/update.py schedule    let Windows run this every day at 11:00, or at the next start after that
+  python src/update.py schedule    let Windows update and publish every day at 11:00, or at the next start after that
+  python src/update.py publish  put the India screen on the live link (the gh-pages branch of origin)
   python src/update.py build    only rebuild outputs/firehcho_india.html from what is already on disk
 
 A month is ready once every source holds an image from after its end. If a source is still behind
@@ -12,6 +13,7 @@ The live AQI on the screen does not come from here: the page itself asks Open-Me
 """
 import base64
 import json
+import os
 import subprocess
 import sys
 import time
@@ -158,10 +160,38 @@ def build():
     print(f"{PAGE.name}: {len(months)} months, {months[0][0]} to {months[-1][0]}, {PAGE.stat().st_size / 1e6:.1f} MB", flush=True)
 
 
+def git(*args, text=""):
+    """Never waits for a sign-in, because the daily task has no window to show one."""
+    env = os.environ | {"GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
+    r = subprocess.run(["git", *args], cwd=ROOT, input=text.encode(), capture_output=True, env=env, timeout=300,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if r.returncode:
+        raise RuntimeError(f"git {args[0]}: {r.stderr.decode(errors='replace').strip()[-300:]}")
+    return r.stdout.decode().strip()
+
+
+def publish():
+    """GitHub Pages serves the gh-pages branch. It holds one commit, replaced each time, so the repository does not grow."""
+    try:
+        page, empty = git("hash-object", "-w", "--no-filters", str(PAGE)), git("hash-object", "-w", "--stdin")
+        tree = git("mktree", text=f"100644 blob {empty}\t.nojekyll\n100644 blob {page}\tindex.html\n")
+        git("fetch", "origin", "+refs/heads/gh-pages*:refs/remotes/origin/gh-pages*")  # the pattern also allows for no such branch yet
+        if tree in git("for-each-ref", "--format=%(tree)", "refs/remotes/origin/gh-pages"):
+            print("live link: already up to date", flush=True)
+            return 0
+        commit = git("commit-tree", tree, "-m", "Publish the India screen")
+        git("push", "--force", "origin", f"{commit}:refs/heads/gh-pages")
+    except (RuntimeError, OSError, subprocess.TimeoutExpired) as err:  # the old page stays up; the next run tries again
+        print("live link not updated:", err, flush=True)
+        return 1
+    print("live link updated", flush=True)
+    return 0
+
+
 def schedule():
     """A task for this user only; it needs no administrator rights. Its output goes to outputs/update.log."""
     exe, me = ROOT / ".venv/Scripts/pythonw.exe", Path(__file__).resolve()
-    ps = (f"$a = New-ScheduledTaskAction -Execute '{exe}' -Argument '\"{me}\" --log' -WorkingDirectory '{ROOT}';"
+    ps = (f"$a = New-ScheduledTaskAction -Execute '{exe}' -Argument '\"{me}\" --log --publish' -WorkingDirectory '{ROOT}';"
           "$t = New-ScheduledTaskTrigger -Daily -At 11:00;"
           "$s = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries;"
           f"Register-ScheduledTask -TaskName '{TASK}' -Action $a -Trigger $t -Settings $s -Force -ErrorAction Stop | Out-Null")
@@ -215,4 +245,8 @@ if __name__ == "__main__":
         args.remove("--log")
         sys.stdout = sys.stderr = open(OUT / "update.log", "a", encoding="utf-8")
         print(f"--- {pd.Timestamp.now():%d %b %Y %H:%M}", flush=True)
-    sys.exit({"build": build, "schedule": schedule}.get(" ".join(args), main)())
+    then = "--publish" in args
+    if then:
+        args.remove("--publish")
+    code = {"build": build, "schedule": schedule, "publish": publish}.get(" ".join(args), main)()
+    sys.exit((publish() if then else 0) or code)

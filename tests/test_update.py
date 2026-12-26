@@ -1,6 +1,7 @@
 import base64
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -51,3 +52,22 @@ def test_page_takes_any_later_year(tmp_path, monkeypatch):
     cell = d["cells"].index(round((28.75 - d["la0"]) * 4) * d["nx"] + round((77.25 - d["lo0"]) * 4))  # Delhi
     got = (base64.b64decode(d["frames"][2]["aqi"])[cell] - 1) / 254 * 500
     assert abs(got - jan[(jan.lat == 28.75) & (jan.lon == 77.25)].aqi.iloc[0]) <= 1
+
+
+def test_publish_replaces_the_page_and_keeps_one_commit(tmp_path, monkeypatch, capsys):
+    run = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True).stdout.decode()
+    run("init", "-q", "--bare", "site.git")
+    run("init", "-q", "work")
+    run("-C", "work", "remote", "add", "origin", str(tmp_path / "site.git"))
+    run("-C", "work", "config", "user.name", "Test")
+    run("-C", "work", "config", "user.email", "test@example.com")
+    monkeypatch.setattr(u, "ROOT", tmp_path / "work")
+    monkeypatch.setattr(u, "PAGE", tmp_path / "page.html")
+    for text in ("one", "two", "two"):
+        u.PAGE.write_text(text)
+        assert u.publish() == 0
+    assert "already up to date" in capsys.readouterr().out
+    assert run("-C", "site.git", "show", "gh-pages:index.html") == "two"
+    assert run("-C", "site.git", "rev-list", "--count", "gh-pages").strip() == "1"
+    run("-C", "work", "remote", "set-url", "origin", str(tmp_path / "gone.git"))
+    assert u.publish() == 1  # reported, not raised
