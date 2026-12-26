@@ -6,7 +6,7 @@ FireHCHO uses satellite data and machine learning to map surface AQI over all of
 
 ![India screen: Delhi in November 2025, estimated AQI 360 and HCHO 311 µmol/m²](docs/city.png)
 
-[Full report](REPORT.md) · [Decisions and progress](PROGRESS.md) · [Run it](#run-it) · [Limits](#limits)
+**[Open the live map](https://avishi1416.github.io/Fire-HCHO/)** · [Full report](REPORT.md) · [Decisions and progress](PROGRESS.md) · [Run it](#run-it) · [Limits](#limits)
 
 ## Why it matters
 
