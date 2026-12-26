@@ -48,6 +48,8 @@ SETS = {
     "A": (["no2", "so2", "co", "o3", "hcho", "aod", "modis", "viirs", "era", "blh"], [(2025, m) for m in range(1, 13)]),
     "B": (["hcho", "modis", "viirs", "era"], [(y, m) for y in range(2019, 2026) for m in (3, 4, 5, 10, 11)]),
     "C": (["hcho", "modis", "viirs", "era"], [(y, m) for y in range(2019, 2026) for m in (10, 11)]),
+    # Months after 2025, fetched by update.py. Same as set A without MODIS fires, which the AQI model does not use.
+    "U": (["no2", "so2", "co", "o3", "hcho", "aod", "viirs", "era", "blh"], []),
 }
 
 
@@ -187,7 +189,7 @@ def month(which, y, m):
         df = monthly(names, first, lons, lats)
     else:
         days = list(pd.date_range(first, periods=first.days_in_month))
-        df = table(names, [(d.isoformat(), (d + pd.Timedelta(days=1)).isoformat()) for d in days], days, lons, lats, 2 if which == "A" else 8)
+        df = table(names, [(d.isoformat(), (d + pd.Timedelta(days=1)).isoformat()) for d in days], days, lons, lats, 2 if which in "AU" else 8)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
     df.to_feather(tmp)

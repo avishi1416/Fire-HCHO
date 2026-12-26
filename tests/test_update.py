@@ -1,0 +1,42 @@
+import base64
+import json
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+import update as u  # noqa: E402
+
+FIRST = pd.Timestamp(2027, 1, 1)
+
+
+def test_month_waits_until_every_source_is_past_its_end():
+    done = {"no2": pd.Timestamp(2027, 2, 9), "viirs": pd.Timestamp(2027, 2, 1)}
+    assert u.late(FIRST, pd.Timestamp(2027, 2, 20), done) == []
+    behind = done | {"viirs": pd.Timestamp(2027, 1, 31)}
+    assert u.late(FIRST, pd.Timestamp(2027, 2, 20), behind) is None  # wait
+    assert u.late(FIRST, pd.Timestamp(2027, 6, 30), behind) == ["viirs"]  # waited long enough: go on, and say so
+
+
+def test_pack_keeps_missing_apart_from_zero():
+    b = np.frombuffer(base64.b64decode(u.pack([np.nan, 0, 250, 500, 900], 500)), "uint8")
+    assert b.tolist() == [0, 1, 128, 255, 255]
+
+
+@pytest.mark.skipif(not (u.OUT / "monthly/2025-01.feather").exists(), reason="needs the mapped months")
+def test_page_takes_any_later_year(tmp_path, monkeypatch):
+    jan = pd.read_feather(u.MONTHLY / "2025-01.feather")
+    for name in ("2025-12", "2026-01", "2027-01", "2031-06"):
+        jan.to_feather(tmp_path / f"{name}.feather")
+    monkeypatch.setattr(u, "MONTHLY", tmp_path)
+    monkeypatch.setattr(u, "PAGE", tmp_path / "page.html")
+    u.build()
+    d = json.loads(re.search(r'id="data" type="application/json">(.*?)</script>', (tmp_path / "page.html").read_text("utf-8")).group(1))
+    assert [f["id"] for f in d["frames"]][:4] == ["2025-12", "2026-01", "2027-01", "2031-06"]
+    cell = d["cells"].index(round((28.75 - d["la0"]) * 4) * d["nx"] + round((77.25 - d["lo0"]) * 4))  # Delhi
+    got = (base64.b64decode(d["frames"][2]["aqi"])[cell] - 1) / 254 * 500
+    assert abs(got - jan[(jan.lat == 28.75) & (jan.lon == 77.25)].aqi.iloc[0]) <= 1

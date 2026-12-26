@@ -98,8 +98,9 @@ def clean(raw):
     return raw[~raw.station_id.isin(out.station_id)], out
 
 
-def grid_features():
-    g = pd.concat([pd.read_feather(p) for p in sorted((PROC / "setA").glob("*.feather"))], ignore_index=True)
+def grid_features(g=None):
+    if g is None:
+        g = pd.concat([pd.read_feather(p) for p in sorted((PROC / "setA").glob("*.feather"))], ignore_index=True)
     g = g.sort_values(["date", "lat", "lon"], ascending=[True, False, True], ignore_index=True)
     fires, _, lats, lons = cube(g, "viirs")
     u, v = cube(g, "u10")[0], cube(g, "v10")[0]

@@ -5,3 +5,6 @@ outputs/*.feather
 outputs/models/
 outputs/gru_predictions.csv
 outputs/*.log
+outputs/monthly/
+outputs/monthly_notes.json
+outputs/firehcho_india.html

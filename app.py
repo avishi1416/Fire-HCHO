@@ -1,4 +1,5 @@
-"""FireHCHO app. Reads only saved files in outputs/, so it works offline.
+"""FireHCHO app. Reads only saved files in outputs/. The India screen also asks Open-Meteo for the
+present AQI of a chosen city; everything else works offline.
 
   .venv\\Scripts\\python -m streamlit run app.py
 """
@@ -36,6 +37,16 @@ def cells(d, colour, tips):
 
 
 PLACE = [alt.Tooltip("lat:Q", title="Latitude"), alt.Tooltip("lon:Q", title="Longitude")]
+
+
+def india_page():
+    page = OUT / "firehcho_india.html"
+    if not page.exists():
+        st.info("The India screen has not been built yet. Run: .venv\\Scripts\\python src\\update.py")
+        return
+    st.markdown("<style>.stMainBlockContainer{padding:0;max-width:none}.stMainBlockContainer iframe{height:calc(100vh - 4rem)!important;display:block}"
+                ".stMain{padding-top:3.75rem;overflow:hidden}.stMainBlockContainer .stVerticalBlock{gap:0}.stAppHeader{background:#0a3580}.stAppHeader *{color:#fff!important}</style>", unsafe_allow_html=True)
+    st.iframe(page, height=820, alt="Map of India: click a city for its AQI and HCHO")
 
 
 def aqi_page():
@@ -131,5 +142,5 @@ def scores_page():
 """)
 
 
-st.navigation([st.Page(aqi_page, title="India AQI maps", default=True), st.Page(hotspot_page, title="HCHO hotspots"),
-               st.Page(series_page, title="Time series"), st.Page(scores_page, title="Scores and limits")]).run()
+st.navigation([st.Page(india_page, title="India screen", default=True), st.Page(aqi_page, title="India AQI maps"), st.Page(hotspot_page, title="HCHO hotspots"),
+               st.Page(series_page, title="Time series"), st.Page(scores_page, title="Scores and limits")], position="top").run()
