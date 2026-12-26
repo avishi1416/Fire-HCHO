@@ -1,0 +1,36 @@
+# Progress
+
+Plan: `FireHCHO_Project_Reference.pdf` (final). Branch: `firehcho-build`.
+
+## Stages
+
+- [ ] 1. Extract sets A, B and C
+- [ ] 2. Objective 2: HCHO maps, hotspots, fires, wind, late-fire check
+- [x] 3. Objective 1: features, models, scores, AQI maps
+- [ ] 4. App and REPORT.md
+
+## Decisions
+
+| Decision | Why | If wrong |
+|---|---|---|
+| Monthly files are Feather, not Parquet | Windows Application Control blocks the Parquet module of pyarrow, and fastparquet. Feather holds the same table | Convert with one line on another computer |
+| GRU trains in `notebooks/gru_colab.ipynb` | Windows blocks PyTorch. The plan names this fallback | None |
+| Random Forest is bagged from `sklearn.tree` | Windows blocks `sklearn.ensemble`. The method and settings are the plan's | Small random differences |
+| Grid cells are centred on multiples of 0.25° | This is the native ERA5 grid | None |
+| The grid box is 66–100°E, 6.5–37.5°N | Fires in Pakistan and Myanmar can be within 300 km of India | None |
+| India outline and states come from FAO GAUL 2015 | The plan names no boundary. It is used only as a mask and for region names | Border cells change |
+| Fires are nominal and high confidence pixels | Same idea as the GK2A README, which recommends flags 2 and 3 | Low-confidence fires are left out |
+| Fires in a place's own cell score exp(-0.1)/pi each | The wind angle is undefined there, so the average over all directions is used | Local fires weigh more or less |
+| Upwind score is missing if under half of the upwind area was observed | Missing data is not zero | Fewer days have a score |
+| Wind direction enters the models as sine and cosine | 359° and 1° must be close, and must average correctly | None |
+| No averages of month and day of year | They carry no information | None |
+| All models are tested on 7 January onwards | The GRU needs seven days, and every model must have the same rows | None |
+| GK2A days with no record at all are missing, not zero | It may be an outage | A few quiet days are lost |
+
+## Log
+
+- One month of set A (November 2025) cost 4.58 EECU-hours: `outputs/extract_cost.txt`.
+- Set B months timed out as single requests, so each is fetched in 5-day pieces of sums and counts, which add up to the exact mean.
+- Objective 1 was finished before Objective 2, because set A was complete first.
+- The GRU was trained on Colab by the project owner. Its 167,530 predictions match the station table with none missing.
+- XGBoost, Random Forest and the GRU have nearly the same AQI error (`outputs/scores.csv`), so XGBoost still makes the maps, as the plan says.

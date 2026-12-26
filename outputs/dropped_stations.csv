@@ -1,0 +1,86 @@
+station_id,reason,station,city,state,lat,lon
+10,only 0 days of PM2.5,commonwealth sports complex,delhi,delhi,28.6153736,77.2742584
+16,only 0 days of PM2.5,ignou maidan garhi,delhi,delhi,28.5003545,77.1968864
+23,only 0 days of PM2.5,jnu,delhi,delhi,28.5505247,77.1787603
+33,only 0 days of PM2.5,nsut jaffarpur,delhi,delhi,28.65195,77.23149
+44,only 0 days of PM2.5,talkatora garden,delhi,delhi,28.6209531,77.1938306
+47,only 93 days of PM2.5,patti mehar,ambala,haryana,30.379758,76.774356
+48,only 101 days of PM2.5,arya nagar,bahadurgarh,haryana,28.69287,76.93555
+49,only 88 days of PM2.5,nathu colony,ballabgarh,haryana,28.3405676,77.3193375
+50,only 101 days of PM2.5,h.b. colony,bhiwani,haryana,28.8124818,76.1207938
+52,only 87 days of PM2.5,municipal corporation office,dharuhera,haryana,28.3391,77.318
+55,only 0 days of PM2.5,sector- 16a,faridabad,haryana,28.4096153,77.3147814
+57,only 82 days of PM2.5,huda sector,fatehabad,haryana,29.512699,75.451103
+61,only 114 days of PM2.5,vikas sadan,gurugram,haryana,28.4568031,77.0014046
+62,only 82 days of PM2.5,urban estate-ii,hisar,haryana,29.140792,75.742052
+63,only 96 days of PM2.5,police lines,jind,haryana,29.310952,76.3450018
+64,only 93 days of PM2.5,rishi nagar,kaithal,haryana,29.806675,76.413447
+65,only 90 days of PM2.5,sector-12,karnal,haryana,29.6982508,77.0013135
+66,only 93 days of PM2.5,sector-7,kurukshetra,haryana,29.9698483,76.8733321
+67,only 114 days of PM2.5,general hospital,mandikhera(nuh),haryana,27.9001071,76.9937678
+68,only 85 days of PM2.5,sector-2 imt,manesar,haryana,28.3671851,76.920669
+69,only 93 days of PM2.5,shastri nagar,narnaul,haryana,30.3714758,76.7684929
+70,only 90 days of PM2.5,shyam nagar,palwal,haryana,28.1474145,77.3322171
+72,only 112 days of PM2.5,sector-6,panchkula,haryana,30.7062831,76.8573289
+73,only 91 days of PM2.5,sector-18,panipat,haryana,29.437146,76.9759344
+74,only 118 days of PM2.5,md university,rohtak,haryana,28.8902749,76.582572
+76,only 77 days of PM2.5,gobind pura,yamuna nagar,haryana,30.1498,77.28598
+77,only 74 days of PM2.5,murthal,sonipat,haryana,29.0396149,77.0894535
+146,only 0 days of PM2.5,vidhyanagar,bhavnagar,gujarat,21.753503001091,72.133900678827
+150,only 0 days of PM2.5,sadanand nagar,mehsana,gujarat,23.594562,72.316531
+152,only 0 days of PM2.5,mavdi,rajkot,gujarat,22.2489964,70.7814562
+153,only 0 days of PM2.5,katargam,surat,gujarat,21.2288221,72.8253083
+155,only 0 days of PM2.5,bapunagar,vadodara,gujarat,22.3149633,73.2120572
+160,only 0 days of PM2.5,chinchpada,ambernath,maharashtra,19.2160212,73.1409173
+164,only 46 days of PM2.5,more chowk waluj,aurangabad,maharashtra,19.8407794,75.2471696
+167,only 0 days of PM2.5,bir,beed,maharashtra,18.833333,75.75
+173,only 0 days of PM2.5,kalu nagar,dombivli,maharashtra,19.2207833,73.0774557
+174,only 0 days of PM2.5,ashta vinayak nagar,hingoli,maharashtra,20.5082078,76.1935882
+186,only 0 days of PM2.5,bandra,mumbai,maharashtra,19.0549792,72.8402203
+198,only 142 days of PM2.5,khindipada-bhandup west,mumbai,maharashtra,19.1605651,72.9289692
+222,only 0 days of PM2.5,airoli,navi mumbai,maharashtra,19.1585147,72.9994019
+227,only 0 days of PM2.5,sector-19a nerul,navi mumbai,maharashtra,19.0310419,73.0356567
+241,only 142 days of PM2.5,karve road,pune,maharashtra,18.5072668,73.8284606
+255,only 0 days of PM2.5,vithalwadi,ulhasnagar,maharashtra,19.2284195,73.1491076
+325,only 0 days of PM2.5,town hall,,bihar,26.151461,85.893631
+351,only 47 days of PM2.5,tata stadium,jorapokhar,jharkhand,22.590596,85.459024
+418,only 96 days of PM2.5,maguda nagar,indore,madhya pradesh,22.7186729,75.8557106
+435,only 123 days of PM2.5,mahakaleshwar temple,ujjain,madhya pradesh,23.1817124,75.7703821
+450,only 0 days of PM2.5,manipur university,imphal,manipur,24.7545772,93.9278882
+454,only 0 days of PM2.5,kunjaban,agartala,tripura,23.8638223,91.2854433
+471,only 0 days of PM2.5,district court,eluru,andhra pradesh,16.7122479,81.0932564
+474,only 0 days of PM2.5,srinivas nagar colony,machilipatnam,andhra pradesh,16.1911999,81.1348418
+488,only 46 days of PM2.5,gandhi nagar ennore,chennai,tamil nadu,13.177933,80.3101367
+515,only 0 days of PM2.5,meelavittan,thoothukudi,tamil nadu,8.8160557,78.1004637
+526,only 0 days of PM2.5,city railway station,bengaluru,karnataka,12.9775068,77.5707681
+534,only 0 days of PM2.5,sanegurava halli,bengaluru,karnataka,12.939863015404,77.616129032157
+537,only 67 days of PM2.5,naubad,bidar,karnataka,17.932637,77.4741107
+546,only 66 days of PM2.5,deshpande nagar,hubballi,karnataka,15.3597632,75.1362948
+556,only 55 days of PM2.5,haji colony,raichur,karnataka,16.20546,77.35567
+560,only 99 days of PM2.5,brahmagiri,udupi,karnataka,13.3412188,74.7407976
+566,only 0 days of PM2.5,vyttila,kochi,kerala,9.9636706,76.3181282
+568,only 0 days of PM2.5,palayam,kozhikode,kerala,11.248138,75.7846487
+60,correlation 0.27 with the median of 55 neighbours,teri gram,gurugram,haryana,28.425267,77.148569
+232,correlation 0.20 with the median of 12 neighbours,bhosari,pune,maharashtra,18.6210093,73.8501298
+287,correlation 0.27 with the median of 5 neighbours,b r ambedkar university,lucknow,uttar pradesh,26.764459,80.9270652
+330,correlation 0.26 with the median of 2 neighbours,mirchaibari,katihar,bihar,25.577175,87.553799
+331,correlation 0.09 with the median of 2 neighbours,sdm office khagra,kishanganj,bihar,26.090971,87.935888
+333,correlation 0.19 with the median of 2 neighbours,gandak colony,motihari,bihar,26.4535211,84.4522808
+346,correlation 0.22 with the median of 2 neighbours,dm office kasipur,samastipur,bihar,25.852213,85.776594
+433,correlation 0.29 with the median of 2 neighbours,bandhavgar colony,satna,madhya pradesh,24.579107,80.853655
+458,correlation -0.08 with the median of 12 neighbours,ecil kapra,hyderabad,telangana,17.4840495,78.5490472
+462,correlation 0.29 with the median of 12 neighbours,kokapet,hyderabad,telangana,17.4042541,78.3305213
+463,correlation 0.02 with the median of 12 neighbours,kompally municipal office,hyderabad,telangana,17.544628,78.488867
+464,correlation 0.02 with the median of 12 neighbours,nacharam tsiic iala,hyderabad,telangana,17.436185,78.557655
+466,correlation 0.04 with the median of 12 neighbours,ramachandrapuram,hyderabad,telangana,17.5086345,78.3018685
+467,correlation 0.21 with the median of 12 neighbours,sanathnagar,hyderabad,telangana,17.4569654,78.4434781
+478,correlation 0.28 with the median of 4 neighbours,hb colony,vijayawada,andhra pradesh,16.5345173,80.5961395
+481,correlation 0.29 with the median of 4 neighbours,rajiv nagar,vijayawada,andhra pradesh,16.553381,80.6566852
+494,correlation 0.24 with the median of 11 neighbours,velachery res. area,chennai,tamil nadu,12.9768126,80.2214882
+502,correlation -0.05 with the median of 3 neighbours,kilambi,kanchipuram,tamil nadu,12.860025,79.64938
+506,correlation 0.00 with the median of 11 neighbours,ponnusamy nagar,namakkal,tamil nadu,13.1215585,80.2407154
+514,correlation 0.26 with the median of 3 neighbours,parisutham nagar,thanjavur,tamil nadu,10.7654751,79.1373719
+516,correlation 0.18 with the median of 4 neighbours,st joseph college,tiruchirappalli,tamil nadu,10.825991,78.693348
+531,correlation 0.12 with the median of 14 neighbours,kasturi nagar,bengaluru,karnataka,13.0015277,77.6512362
+533,correlation 0.16 with the median of 13 neighbours,rvce-mailasandra,bengaluru,karnataka,12.9232191,77.5006464
+569,correlation 0.12 with the median of 2 neighbours,kariavattom,thiruvananthapuram,kerala,8.5615139,76.8828347

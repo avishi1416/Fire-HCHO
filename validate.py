@@ -8,7 +8,6 @@ Report block and buffer. Use random only to show how misleading it is.
 """
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.metrics import mean_absolute_error, r2_score
 from sklearn.model_selection import GroupKFold, KFold
 
@@ -39,6 +38,7 @@ def splits(df, scheme, buffer_km=100, block_deg=2, k=5, seed=0):
 
 
 def compare(df, features, target, schemes=("random", "station", "block", "buffer"), **kw):
+    from sklearn.ensemble import HistGradientBoostingRegressor  # here, because Windows may block it
     X, y = df[features].to_numpy(np.float32), df[target].to_numpy()
     rows = []
     for s in schemes:

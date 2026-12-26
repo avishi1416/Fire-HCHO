@@ -1,4 +1,10 @@
 earthengine-api
 numpy
 pandas
+pyarrow
 scikit-learn
+scipy
+xgboost
+matplotlib
+streamlit
+pytest
