@@ -115,7 +115,7 @@ let liveOn=false,touched=false,upload=()=>{},scene=scenes.length-2,A=scenes[scen
 const aq=()=>lay&&scenes[scene].year!=null&&(!scenes[scene].live||liveOn), key=()=>aq()?'aqi':'hcho';
 const near3=(f,c)=>{let s=0,m=0;for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){const x=Math.round((c[3]-lo0)/d)+b,y=Math.round((c[2]-la0)/d)+a,v=x<0||y<0||x>=nx||y>=ny?null:get(f,'viirs',kOf[y*nx+x]);if(v!=null){s+=v;m++}}return m?s/m:null};
 const num=(v,k)=>v==null?'no data':k=='aqi'?`${Math.round(v)} ${band(v)[1]}`:(v>=D.max-1?D.max+'+':Math.round(v))+' µmol/m²';
-const val=f=>city?[get(f,key(),city.k),near3(f,city)||0]:[mean(f,key()),mean(f,'viirs')||0];
+const val=f=>city?[f==LV&&aq()&&city.now?city.now.v:get(f,key(),city.k),near3(f,city)||0]:[mean(f,key()),mean(f,'viirs')||0];
 let top={h:1,f:1,fi:0};
 const FAR=Math.round(cells.filter(c=>{const a=la0+Math.floor(c/nx)*d,b=lo0+c%nx*d;return D.stations.every(q=>km(q[0],q[1],a,b)>50)}).length/cells.length*100);
 const HOW0=$('how').textContent, HOW=LV<0?'':`Live AQI is worked out here from the CAMS global model (Copernicus, about 45 km), through Open-Meteo.com (CC BY 4.0), averaged over the last 24 hours. It is not our model and not a station reading; our own maps are under the years. HCHO is the mean of Sentinel-5P passes, ${D.frames[LV].span}: the satellite passes once a day and its data arrives about three days later. Borders: Natural Earth, India view. Cities: GeoNames.`;
@@ -193,7 +193,7 @@ async function cams(ps){const r=await fetch(`https://air-quality-api.open-meteo.
   if(!r.ok)throw Error('Open-Meteo '+r.status);return[await r.json()].flat().map(j=>aqi(j,Date.now()/1000))}
 async function air(c){const L=$('lv');L.innerHTML='<p class="s">Loading live air quality…</p>';
   try{const[a]=await cams([[c[2],c[3]]]);if(city!=c)return;if(!a)throw 0;c.now=a;if(scenes[scene].live)readout();
-    L.innerHTML=`<div class="top"><b>${a.v}</b><span>AQI right now: ${band(a.v)[1]}</span></div><p class="s">Live AQI is led by ${BR[a.k][0]}, over the 24 hours to ${new Date(a.t*1000).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})} IST. It comes from the CAMS model via Open-Meteo, not our map or a station.</p>`;
+    L.innerHTML=`<div class="top"><b>${a.v}</b><span>AQI right now: ${band(a.v)[1]}</span></div><p class="s">Live AQI is led by ${BR[a.k][0]}, over the 24 hours to ${new Date(a.t*1000).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})} IST. It comes from the CAMS model via Open-Meteo, not our map or a station.${scenes[scene].live?' The live map colours are smoothed, so they can differ from this value, mostly near coasts.':''}</p>`;
   }catch(_){if(city==c)L.innerHTML=`<p class="s">${scenes[scene].live&&liveOn?'The exact value for this place could not load, so the AQI above is read from the live map.':'Live AQI could not load. It needs internet; the monthly maps work without it.'}</p>`}}
 
 // Live AQI for all of India: CAMS at whole degrees (its own cells are 0.4 degrees), bilinear in between
